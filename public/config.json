@@ -1,0 +1,15 @@
+{
+  "appName": "Ekip · AFiH",
+  "githubClientId": "Ov23li92eqwEUVIANWyo",
+  "authProxyUrl": "https://afih-auth.projectx-haiti.workers.dev",
+  "scopes": "repo project read:org",
+  "apiUrl": "https://api.github.com/graphql",
+  "defaultProject": { "owner": "fierehaiti", "number": 1 },
+  "projectOwners": ["fierehaiti"],
+  "teamProjects": [
+    { "owner": "fierehaiti", "number": 1 },
+    { "owner": "fierehaiti", "number": 2 },
+    { "owner": "fierehaiti", "number": 3 }
+  ],
+  "defaultLanguage": "ht"
+}

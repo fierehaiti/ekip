@@ -1,0 +1,14 @@
+# The AFiH deployment of the tracker's sign-in Worker (auth/cloudflare/worker.js, shared with the template).
+# Deploy from this folder:  npx wrangler deploy
+# Nothing in this file is secret. The two secrets are set separately and never stored here:
+#   npx wrangler secret put GITHUB_CLIENT_SECRET   (the "Ekip · AFiH" OAuth app's secret, typed by the project lead)
+#   npx wrangler secret put ALLOWED_LOGINS         (comma-separated GitHub usernames: npm run access prints the list)
+name = "afih-auth"
+main = "../cloudflare/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+GITHUB_CLIENT_ID = "Ov23li92eqwEUVIANWyo"     # the "Ekip · AFiH" OAuth app, owned by fierehaiti (not a secret)
+ALLOWED_ORIGINS = "https://fierehaiti.github.io,http://localhost:5173"

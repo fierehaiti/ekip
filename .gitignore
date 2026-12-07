@@ -1,0 +1,12 @@
+node_modules
+dist
+.DS_Store
+*.local
+scripts/.cache
+auth/bluehost/gh-oauth-config.php
+# who is who, and what was created where: kept on this computer only
+plan/team.local.json
+plan/*.import.json
+# who was given access to which program (scripts/access.mjs)
+afih-team.local.json
+.wrangler

@@ -1,0 +1,15 @@
+# Cloudflare Worker that finishes the tracker's GitHub sign-in (see worker.js).
+# A template: copy this folder per deployment (e.g. auth/cloudflare-<name>/), set name, the client ID
+# and the origins, then deploy from that folder:  npx wrangler deploy
+# Nothing in this file is secret. The two secrets are set separately and never stored here:
+#   npx wrangler secret put GITHUB_CLIENT_SECRET
+#   npx wrangler secret put ALLOWED_LOGINS      (comma-separated GitHub usernames allowed to sign in)
+name = "tracker-auth"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+GITHUB_CLIENT_ID = ""          # the OAuth app's client ID (not a secret)
+ALLOWED_ORIGINS = "https://YOUR-ORG.github.io,http://localhost:5173"
