@@ -2,7 +2,8 @@
 // Reads a GitHub Project the same way the tracker page does and says what it found.
 // Use it after an import to confirm the board is complete before opening the page.
 //
-//   node scripts/live-check.mjs [--title "Projet Umbrella"] [--expect-tasks 42] [--expect-links 53]
+//   node scripts/live-check.mjs [--title "<board title>"] [--expect-tasks 42] [--expect-links 53]
+//   Without --title: the board config.json names as defaultProject.
 //
 // Token: GH_TOKEN or GITHUB_TOKEN, otherwise the GitHub CLI's sign-in. It is never printed.
 import { execFileSync } from 'node:child_process';
@@ -12,6 +13,7 @@ import { REQUEST_LABEL } from '../src/requests.ts';
 import { endInstant, isGoogleMeet, MEETING_LABEL, meetLinkFrom, parseMeeting, SETTINGS_EXPRESSION, SETTINGS_PATH } from '../src/meetings.ts';
 import { namedBoards, ownerFilter, pickBoards } from '../src/boards.ts';
 import { reactionsFrom } from '../src/forum.ts';
+import { findBoard, readConfig } from './lib/board.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => {
@@ -78,12 +80,12 @@ console.log(`Boards this account can open: ${projects.map((p) => `${p.owner?.log
       (named.some((p) => !p) ? ` (${named.filter((p) => !p).length} named board(s) not visible to this account, left out)` : ''),
   );
 }
-const wanted = args.title ?? 'Projet Umbrella';
-const ref = projects.find((p) => p.title === wanted);
-if (!ref) {
-  console.error(`No board titled "${wanted}".`);
+const found = await findBoard(args, readConfig(), projects, async (owner, number) => (await gql(Q.DEFAULT_PROJECT, { owner, number }))?.repositoryOwner?.projectV2 ?? null);
+if (!found.ref) {
+  console.error(found.error);
   process.exit(1);
 }
+const ref = found.ref;
 
 let cursor = null;
 let head = null;
@@ -128,8 +130,10 @@ console.log(`Open: ${issues.filter((i) => i.state !== 'CLOSED').length}, closed:
 console.log(`Dependency links between tasks on the board: ${links}`);
 console.log(`Tasks with at least one owner: ${issues.filter((i) => nodes(i.assignees).length).length}`);
 console.log(`Milestones (label "jalon"): ${issues.filter((i) => nodes(i.labels).some((l) => /^(jalon|milestone)$/i.test(l.name))).length}`);
+// Status, Start and Due are what the page needs; a board works without Phase and Deliverable.
+const OPTIONAL_FIELDS = new Set(['Phase', 'Deliverable']);
 for (const [name, f] of Object.entries(detected)) {
-  console.log(`Field ${name}: ${f ? `"${f.name}"${f.options ? ` [${f.options.map((o) => o.name).join(', ')}]` : ''}` : 'NOT FOUND'}`);
+  console.log(`Field ${name}: ${f ? `"${f.name}"${f.options ? ` [${f.options.map((o) => o.name).join(', ')}]` : ''}` : OPTIONAL_FIELDS.has(name) ? 'not on this board (optional)' : 'NOT FOUND'}`);
 }
 if (detected.Status) console.log(`By status: ${JSON.stringify(count(detected.Status.id, 'name'))}`);
 if (detected.Phase) console.log(`By phase: ${JSON.stringify(count(detected.Phase.id, 'name'))}`);
@@ -236,7 +240,7 @@ const expect = (label, got, want) => {
 console.log('');
 expect('tasks', issues.length, args['expect-tasks']);
 expect('dependency links', links, args['expect-links']);
-if (Object.values(detected).some((f) => !f)) {
+if (Object.entries(detected).some(([name, f]) => !f && !OPTIONAL_FIELDS.has(name))) {
   bad++;
   console.log('MISMATCH  a field the tracker uses was not found on the board');
 }

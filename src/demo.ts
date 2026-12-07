@@ -58,7 +58,7 @@ const CATEGORIES: ForumCategory[] = [
   { id: 'cat-decisions', name: 'Décisions', slug: 'decisions', emoji: '✅', description: '', canPost: true, answerable: true },
 ];
 
-/** The Umbrella plan, read from the bundled JSON. Changes live in memory only. */
+/** The demo plan, read from the bundled JSON. Changes live in memory only. */
 export class DemoSource implements DataSource {
   kind = 'demo' as const;
   private plan: Plan | null = null;

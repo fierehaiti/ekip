@@ -5,7 +5,7 @@
 // anything already created is skipped.
 //
 //   node scripts/import-plan.mjs --owner <org-or-user> --repo <repo> [--plan plan/umbrella.plan.json]
-//                                [--title "Projet Umbrella"] [--create-repo] [--dry-run] [--assign]
+//                                [--title "<board title>"] [--create-repo] [--dry-run] [--assign]
 //
 // --assign: after adding people to plan/team.local.json, run again with this flag to make
 // them owners of their steps on the issues that already exist.

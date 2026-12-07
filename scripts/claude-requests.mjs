@@ -7,7 +7,7 @@
 //   node scripts/claude-requests.mjs answer --request 57 --file answer.md [--keep-open] [--dry-run]
 //                                                               post an approved answer and mark the request handled
 //
-// Common options: --title "Projet Umbrella" (the board), --repo owner/name (when the board has several).
+// Common options: --title "<board title>" (the board; default: config.json's defaultProject), --repo owner/name (when the board has several).
 // The collected file goes to ../handoff/CLAUDE_REQUESTS.md by default: beside the tracker, never
 // inside it, because the tracker folder is what gets published.
 //
@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import * as Q from '../src/github/queries.ts';
 import * as L from './lib/queries.mjs';
 import { hasRequestLabel, parseRequest, REQUEST_LABEL, REQUEST_LABEL_COLOR, REQUEST_LABEL_DESCRIPTION } from '../src/requests.ts';
+import { findBoard, readConfig } from './lib/board.mjs';
 
 const [command, ...rest] = process.argv.slice(2);
 const args = Object.fromEntries(
@@ -62,9 +63,10 @@ const nodes = (c) => (c?.nodes ?? []).filter(Boolean);
 const listed = (await gql(Q.PROJECTS)).viewer;
 const projects = [...nodes(listed.projectsV2), ...nodes(listed.organizations).flatMap((o) => nodes(o.projectsV2))]
   .filter((p, i, all) => !p.closed && all.findIndex((x) => x.id === p.id) === i);
-const wanted = args.title ?? 'Projet Umbrella';
-const ref = projects.find((p) => p.title === wanted);
-if (!ref) stop(`No board titled "${wanted}". Boards this account can open: ${projects.map((p) => p.title).join('; ') || '(none)'}`);
+const found = await findBoard(args, readConfig(), projects, async (owner, number) => (await gql(Q.DEFAULT_PROJECT, { owner, number }))?.repositoryOwner?.projectV2 ?? null);
+if (!found.ref) stop(found.error);
+const ref = found.ref;
+const wanted = ref.title;
 
 let cursor = null;
 let head = null;

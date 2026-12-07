@@ -11,12 +11,13 @@
 // on its default branch. The page reads it from there after sign-in. It is never written in
 // the tracker's code, which is public, and this script never prints it.
 //
-// Common options: --title "Projet Umbrella" (the board), --repo owner/name (when the board has several).
+// Common options: --title "<board title>" (the board; default: config.json's defaultProject), --repo owner/name (when the board has several).
 // Token: GH_TOKEN or GITHUB_TOKEN, otherwise the GitHub CLI's sign-in. It is never printed.
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import * as Q from '../src/github/queries.ts';
 import * as L from './lib/queries.mjs';
+import { findBoard, readConfig } from './lib/board.mjs';
 import {
   findMeetLink,
   meetLinkFrom,
@@ -78,9 +79,10 @@ const nodes = (c) => (c?.nodes ?? []).filter(Boolean);
 const listed = (await gql(Q.PROJECTS)).viewer;
 const projects = [...nodes(listed.projectsV2), ...nodes(listed.organizations).flatMap((o) => nodes(o.projectsV2))]
   .filter((p, i, all) => !p.closed && all.findIndex((x) => x.id === p.id) === i);
-const wanted = args.title ?? 'Projet Umbrella';
-const ref = projects.find((p) => p.title === wanted);
-if (!ref) stop(`No board titled "${wanted}". Boards this account can open: ${projects.map((p) => p.title).join('; ') || '(none)'}`);
+const found = await findBoard(args, readConfig(), projects, async (owner, number) => (await gql(Q.DEFAULT_PROJECT, { owner, number }))?.repositoryOwner?.projectV2 ?? null);
+if (!found.ref) stop(found.error);
+const ref = found.ref;
+const wanted = ref.title;
 const head = (await gql(Q.PROJECT, { id: ref.id, cursor: null })).node;
 let repos = nodes(head.repositories).map((r) => r.nameWithOwner);
 if (args.repo) repos = repos.filter((r) => r === args.repo);
